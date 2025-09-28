@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Seedream 4.0 이미지 생성기</title>
+  <style>
+    body { font-family: sans-serif; padding: 30px; background: #f4f4f4; }
+    textarea, select, button { padding: 10px; font-size: 16px; width: 100%; margin: 5px 0; }
+    img { width: 100%; height: auto; display: block; }
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 12px; margin-top: 16px; }
+    #status { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Seedream 4.0 한국어 이미지 생성기</h1>
+  <textarea id="prompt" rows="3" placeholder="예: 놀이공원에서 롤러코스터를 타는 소녀와 소 인형, 아침·점심·밤"></textarea>
+
+  <label>이미지 개수</label>
+  <select id="count">
+    <option value="1">1장</option>
+    <option value="2">2장</option>
+    <option value="3" selected>3장</option>
+    <option value="4">4장</option>
+    <option value="5">5장</option>
+  </select>
+
+  <button id="btn">이미지 생성</button>
+
+  <div id="status"></div>
+  <div id="grid"></div>
+
+  <script>
+    document.getElementById("btn").onclick = async () => {
+      const prompt = document.getElementById("prompt").value.trim();
+      const n = parseInt(document.getElementById("count").value, 10);
+      const status = document.getElementById("status");
+      const grid = document.getElementById("grid");
+
+      if (!prompt) { alert("프롬프트를 입력하세요."); return; }
+      status.textContent = "이미지 생성 중... ⏳";
+      grid.innerHTML = "";
+
+      try {
+        const resp = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, n })
+        });
+        const data = await resp.json();
+        status.textContent = "";
+
+        if (data?.data?.length) {
+          data.data.forEach(it => {
+            const img = document.createElement("img");
+            img.src = it.url;
+            grid.appendChild(img);
+          });
+        } else {
+          status.textContent = "❌ 생성 실패";
+          console.error(data);
+        }
+      } catch (err) {
+        status.textContent = "❌ 오류 발생";
+        console.error(err);
+      }
+    };
+  </script>
+</body>
+</html>
