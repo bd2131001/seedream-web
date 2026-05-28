@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok Studio</title>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --surface: #1a1a1a;
+  --border: #2e2e2e;
+  --accent: #6c63ff;
+  --accent2: #ff6584;
+  --text: #e8e8e8;
+  --muted: #888;
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+/* ── nav ── */
+nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+nav h1 { font-size: 16px; color: var(--accent); padding: 16px 10px 16px 0; border-right: 1px solid var(--border); margin-right: 6px; flex-shrink: 0; }
+.tab { background: none; border: none; color: var(--muted); cursor: pointer; padding: 16px 14px; font-size: 14px; border-bottom: 2px solid transparent; transition: .15s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── layout ── */
+main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── card ── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
+.card h2 { font-size: 15px; margin-bottom: 14px; color: var(--text); }
+
+/* ── form elements ── */
+textarea, input[type=text], select {
+  width: 100%; background: #111; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 10px 12px; font-size: 14px; resize: vertical; outline: none;
+}
+textarea:focus, input[type=text]:focus, select:focus { border-color: var(--accent); }
+label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 140px; }
+
+/* ── buttons ── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; transition: .15s; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-sm { padding: 6px 12px; font-size: 13px; background: #2a2a2a; color: var(--text); border: 1px solid var(--border); }
+.btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── upload zone ── */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: 8px; padding: 30px; text-align: center;
+  cursor: pointer; transition: .15s; color: var(--muted); font-size: 14px; position: relative;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); color: var(--accent); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-zone img { max-height: 180px; margin: 8px auto 0; display: block; border-radius: 6px; }
+
+/* ── status ── */
+.status { margin: 10px 0; font-size: 13px; min-height: 20px; }
+.status.err { color: var(--accent2); }
+.status.ok  { color: #4caf50; }
+.status.loading { color: var(--accent); }
+
+/* ── results ── */
+.results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 12px; margin-top: 14px; }
+.result-card { background: #111; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.result-card img { width: 100%; display: block; }
+.result-card video { width: 100%; display: block; }
+.result-card .meta { padding: 8px 10px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.result-card .meta a { color: var(--accent); text-decoration: none; }
+
+/* ── prompt chip ── */
+.prompt-result { background: #111; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 12px; }
+.prompt-result p { font-size: 13px; line-height: 1.6; }
+.prompt-result .label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.copy-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+/* ── settings ── */
+.kv { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.kv:last-child { border: none; }
+.kv .val { color: var(--muted); }
+.kv .ok  { color: #4caf50; }
+.kv .no  { color: var(--accent2); }
+
+/* ── library ── */
+.lib-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.lib-item:last-child { border: none; }
+.lib-thumb { width: 80px; height: 60px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: #222; }
+.lib-thumb.vid { display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.lib-info { flex: 1; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.lib-info strong { color: var(--text); font-size: 13px; }
+.lib-info a { color: var(--accent); }
+.type-badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 10px; font-weight: 600; text-transform: uppercase; margin-bottom: 3px; }
+.badge-t2i { background: #6c63ff22; color: var(--accent); border: 1px solid #6c63ff55; }
+.badge-i2i { background: #ff658422; color: var(--accent2); border: 1px solid #ff658455; }
+.badge-i2v { background: #4caf5022; color: #4caf50; border: 1px solid #4caf5055; }
+
+@media (max-width: 500px) {
+  nav h1 { font-size: 14px; }
+  .tab { padding: 14px 10px; font-size: 13px; }
+  main { padding: 16px 10px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>🎨 Grok Studio</h1>
+  <button class="tab active" data-tab="t2i">이미지 생성</button>
+  <button class="tab" data-tab="i2i">이미지 편집</button>
+  <button class="tab" data-tab="i2v">이미지→영상</button>
+  <button class="tab" data-tab="rp">그림→프롬프트</button>
+  <button class="tab" data-tab="lib">라이브러리</button>
+  <button class="tab" data-tab="settings">설정</button>
+</nav>
+
+<main>
+
+<!-- ────────────────── T2I ────────────────── -->
+<div class="panel active" id="panel-t2i">
+  <div class="card">
+    <h2>텍스트 → 이미지 (T2I)</h2>
+    <label>프롬프트</label>
+    <textarea id="t2i-prompt" rows="3" placeholder="예: a cinematic shot of a fox in a neon-lit alley, rain, bokeh"></textarea>
+    <div class="row">
+      <div>
+        <label>생성 수</label>
+        <select id="t2i-n">
+          <option value="1" selected>1장</option>
+          <option value="2">2장</option>
+          <option value="3">3장</option>
+          <option value="4">4장</option>
+        </select>
+      </div>
+      <div>
+        <label>모델</label>
+        <select id="t2i-model">
+          <option value="grok-2-image" selected>grok-2-image</option>
+          <option value="aurora">aurora</option>
+        </select>
+      </div>
+      <div>
+        <label>사이즈</label>
+        <select id="t2i-size">
+          <option value="1024x1024" selected>1024×1024</option>
+          <option value="1792x1024">1792×1024</option>
+          <option value="1024x1792">1024×1792</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn btn-primary" id="t2i-btn">✨ 이미지 생성</button>
+    </div>
+    <div class="status" id="t2i-status"></div>
+    <div class="results-grid" id="t2i-results"></div>
+  </div>
+</div>
+
+<!-- ────────────────── I2I ────────────────── -->
+<div class="panel" id="panel-i2i">
+  <div class="card">
+    <h2>이미지 편집 (I2I)</h2>
+    <label>원본 이미지 업로드</label>
+    <div class="upload-zone" id="i2i-zone">
+      <input type="file" id="i2i-file" accept="image/*">
+      <span id="i2i-zone-label">클릭하거나 이미지를 드래그하세요</span>
+      <img id="i2i-preview" style="display:none">
+    </div>
+    <label>편집 프롬프트</label>
+    <textarea id="i2i-prompt" rows="2" placeholder="예: change background to a snowy mountain"></textarea>
+    <label>모델</label>
+    <select id="i2i-model">
+      <option value="grok-2-image" selected>grok-2-image</option>
+      <option value="aurora">aurora</option>
+    </select>
+    <div style="margin-top:14px">
+      <button class="btn btn-primary" id="i2i-btn">🖌 편집 생성</button>
+    </div>
+    <div class="status" id="i2i-status"></div>
+    <div class="results-grid" id="i2i-results"></div>
+  </div>
+</div>
+
+<!-- ────────────────── I2V ────────────────── -->
+<div class="panel" id="panel-i2v">
+  <div class="card">
+    <h2>이미지 → 영상 (I2V)</h2>
+    <label>첫 프레임 이미지 업로드</label>
+    <div class="upload-zone" id="i2v-zone">
+      <input type="file" id="i2v-file" accept="image/*">
+      <span id="i2v-zone-label">클릭하거나 이미지를 드래그하세요</span>
+      <img id="i2v-preview" style="display:none">
+    </div>
+    <label>영상 프롬프트</label>
+    <textarea id="i2v-prompt" rows="2" placeholder="예: the fox slowly turns and walks into the rain"></textarea>
+    <label>모델</label>
+    <select id="i2v-model">
+      <option value="grok-2-vision-1212" selected>grok-2-vision-1212</option>
+      <option value="grok-2">grok-2</option>
+    </select>
+    <div style="margin-top:14px">
+      <button class="btn btn-primary" id="i2v-btn">🎬 영상 생성</button>
+    </div>
+    <div class="status" id="i2v-status"></div>
+    <div class="results-grid" id="i2v-results"></div>
+  </div>
+</div>
+
+<!-- ────────────────── Reverse Prompt ────────────────── -->
+<div class="panel" id="panel-rp">
+  <div class="card">
+    <h2>그림 → 프롬프트 추출</h2>
+    <label>이미지 업로드</label>
+    <div class="upload-zone" id="rp-zone">
+      <input type="file" id="rp-file" accept="image/*">
+      <span id="rp-zone-label">클릭하거나 이미지를 드래그하세요</span>
+      <img id="rp-preview" style="display:none">
+    </div>
+    <label>Vision 모델</label>
+    <select id="rp-model">
+      <option value="grok-2-vision-1212" selected>grok-2-vision-1212</option>
+    </select>
+    <div style="margin-top:14px">
+      <button class="btn btn-primary" id="rp-btn">🔍 프롬프트 추출</button>
+    </div>
+    <div class="status" id="rp-status"></div>
+    <div class="prompt-result" id="rp-result" style="display:none">
+      <div class="label">📝 설명 (한국어)</div>
+      <p id="rp-description"></p>
+      <div class="label" style="margin-top:12px">💡 생성용 프롬프트 (English)</div>
+      <p id="rp-prompt"></p>
+      <div class="copy-row">
+        <button class="btn btn-sm" onclick="sendTo('t2i')">→ 이미지 생성으로</button>
+        <button class="btn btn-sm" onclick="sendTo('i2i')">→ 이미지 편집으로</button>
+        <button class="btn btn-sm" onclick="sendTo('i2v')">→ 이미지→영상으로</button>
+        <button class="btn btn-sm" onclick="copyPrompt()">📋 복사</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────── Library ────────────────── -->
+<div class="panel" id="panel-lib">
+  <div class="card">
+    <h2>라이브러리</h2>
+    <button class="btn btn-sm" id="lib-refresh" style="margin-bottom:12px">↺ 새로고침</button>
+    <div id="lib-list"><p style="color:var(--muted);font-size:13px">불러오는 중...</p></div>
+  </div>
+</div>
+
+<!-- ────────────────── Settings ────────────────── -->
+<div class="panel" id="panel-settings">
+  <div class="card">
+    <h2>설정 / 상태</h2>
+    <div id="settings-kv"></div>
+  </div>
+  <div class="card">
+    <h2>환경변수 안내</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.8">
+      <strong style="color:var(--text)">XAI_API_KEY</strong> — xAI 개발자 API 키 (console.x.ai)<br>
+      <strong style="color:var(--text)">XAI_OAUTH_TOKEN</strong> — xAI OAuth 토큰 (슈퍼그록 구독자)<br>
+      <strong style="color:var(--text)">MOCK_MODE=true</strong> — 실제 API 호출 없이 테스트<br>
+      <br>
+      <code style="background:#111;padding:4px 8px;border-radius:4px;font-size:12px">.env 파일 또는 환경변수로 설정 (API 키를 코드에 입력하지 마세요)</code>
+    </p>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ── tab routing ──────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+    if (t.dataset.tab === 'lib') loadLibrary();
+    if (t.dataset.tab === 'settings') loadSettings();
+  });
+});
+
+// ── upload zones ─────────────────────────────
+function setupUpload(zoneId, fileId, previewId, labelId) {
+  const zone = document.getElementById(zoneId);
+  const file = document.getElementById(fileId);
+  const preview = document.getElementById(previewId);
+  const label = document.getElementById(labelId);
+  file.addEventListener('change', () => {
+    if (file.files[0]) showPreview(file.files[0], preview, label);
+  });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) {
+      file.files = e.dataTransfer.files;
+      showPreview(file.files[0], preview, label);
+    }
+  });
+}
+function showPreview(f, img, label) {
+  const reader = new FileReader();
+  reader.onload = e => { img.src = e.target.result; img.style.display = 'block'; label.style.display = 'none'; };
+  reader.readAsDataURL(f);
+}
+setupUpload('i2i-zone','i2i-file','i2i-preview','i2i-zone-label');
+setupUpload('i2v-zone','i2v-file','i2v-preview','i2v-zone-label');
+setupUpload('rp-zone','rp-file','rp-preview','rp-zone-label');
+
+// ── status helper ────────────────────────────
+function setStatus(id, msg, type='') {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + type;
+}
+
+// ── render results ────────────────────────────
+function renderResults(containerId, results, mock) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  results.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    const isVideo = r.type === 'i2v';
+    card.innerHTML = isVideo
+      ? `<video src="${r.url}" controls loop playsinline></video>`
+      : `<img src="${r.url + '?t=' + Date.now()}" loading="lazy">`;
+    card.innerHTML += `<div class="meta">
+      <a href="${r.url}" download target="_blank">💾 저장</a> &nbsp;
+      ${r.model} &nbsp; ${r.created_at}
+      ${mock ? '<br><span style="color:#ff9800">⚠ Mock 모드 결과</span>' : ''}
+    </div>`;
+    el.appendChild(card);
+  });
+}
+
+// ── T2I ──────────────────────────────────────
+document.getElementById('t2i-btn').addEventListener('click', async () => {
+  const prompt = document.getElementById('t2i-prompt').value.trim();
+  if (!prompt) { alert('프롬프트를 입력하세요.'); return; }
+  const btn = document.getElementById('t2i-btn');
+  btn.disabled = true; btn.textContent = '⏳ 생성 중...';
+  setStatus('t2i-status', '이미지를 생성하고 있습니다...', 'loading');
+  document.getElementById('t2i-results').innerHTML = '';
+  try {
+    const fd = new FormData();
+    fd.append('prompt', prompt);
+    fd.append('n', document.getElementById('t2i-n').value);
+    fd.append('model', document.getElementById('t2i-model').value);
+    fd.append('size', document.getElementById('t2i-size').value);
+    const r = await fetch('/api/t2i', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.ok) {
+      setStatus('t2i-status', `✅ ${d.results.length}장 생성 완료${d.mock?' (Mock)':''}`, 'ok');
+      renderResults('t2i-results', d.results, d.mock);
+    } else {
+      setStatus('t2i-status', '❌ ' + (d.error || '오류'), 'err');
+    }
+  } catch(e) {
+    setStatus('t2i-status', '❌ 네트워크 오류: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ 이미지 생성';
+  }
+});
+
+// ── I2I ──────────────────────────────────────
+document.getElementById('i2i-btn').addEventListener('click', async () => {
+  const prompt = document.getElementById('i2i-prompt').value.trim();
+  const file = document.getElementById('i2i-file').files[0];
+  if (!prompt) { alert('편집 프롬프트를 입력하세요.'); return; }
+  if (!file) { alert('이미지를 업로드하세요.'); return; }
+  const btn = document.getElementById('i2i-btn');
+  btn.disabled = true; btn.textContent = '⏳ 생성 중...';
+  setStatus('i2i-status', '편집 이미지를 생성하고 있습니다...', 'loading');
+  document.getElementById('i2i-results').innerHTML = '';
+  try {
+    const fd = new FormData();
+    fd.append('prompt', prompt);
+    fd.append('image', file);
+    fd.append('model', document.getElementById('i2i-model').value);
+    const r = await fetch('/api/i2i', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.ok) {
+      setStatus('i2i-status', `✅ 완료${d.mock?' (Mock)':''}`, 'ok');
+      renderResults('i2i-results', d.results, d.mock);
+    } else {
+      setStatus('i2i-status', '❌ ' + (d.error || '오류'), 'err');
+    }
+  } catch(e) {
+    setStatus('i2i-status', '❌ 네트워크 오류: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '🖌 편집 생성';
+  }
+});
+
+// ── I2V ──────────────────────────────────────
+document.getElementById('i2v-btn').addEventListener('click', async () => {
+  const prompt = document.getElementById('i2v-prompt').value.trim();
+  const file = document.getElementById('i2v-file').files[0];
+  if (!prompt) { alert('영상 프롬프트를 입력하세요.'); return; }
+  if (!file) { alert('이미지를 업로드하세요.'); return; }
+  const btn = document.getElementById('i2v-btn');
+  btn.disabled = true; btn.textContent = '⏳ 생성 중... (1~3분)';
+  setStatus('i2v-status', '영상을 생성하고 있습니다. 시간이 걸릴 수 있습니다...', 'loading');
+  document.getElementById('i2v-results').innerHTML = '';
+  try {
+    const fd = new FormData();
+    fd.append('prompt', prompt);
+    fd.append('image', file);
+    fd.append('model', document.getElementById('i2v-model').value);
+    const r = await fetch('/api/i2v', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.ok) {
+      setStatus('i2v-status', `✅ 완료${d.mock?' (Mock)':''}`, 'ok');
+      renderResults('i2v-results', d.results, d.mock);
+    } else {
+      setStatus('i2v-status', '❌ ' + (d.error || '오류'), 'err');
+    }
+  } catch(e) {
+    setStatus('i2v-status', '❌ 네트워크 오류: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '🎬 영상 생성';
+  }
+});
+
+// ── Reverse Prompt ────────────────────────────
+let lastPrompt = '';
+document.getElementById('rp-btn').addEventListener('click', async () => {
+  const file = document.getElementById('rp-file').files[0];
+  if (!file) { alert('이미지를 업로드하세요.'); return; }
+  const btn = document.getElementById('rp-btn');
+  btn.disabled = true; btn.textContent = '⏳ 분석 중...';
+  setStatus('rp-status', '이미지를 분석하고 있습니다...', 'loading');
+  document.getElementById('rp-result').style.display = 'none';
+  try {
+    const fd = new FormData();
+    fd.append('image', file);
+    fd.append('model', document.getElementById('rp-model').value);
+    const r = await fetch('/api/reverse-prompt', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.ok) {
+      setStatus('rp-status', `✅ 추출 완료${d.mock?' (Mock)':''}`, 'ok');
+      document.getElementById('rp-description').textContent = d.description;
+      document.getElementById('rp-prompt').textContent = d.prompt;
+      document.getElementById('rp-result').style.display = 'block';
+      lastPrompt = d.prompt;
+    } else {
+      setStatus('rp-status', '❌ ' + (d.error || '오류'), 'err');
+    }
+  } catch(e) {
+    setStatus('rp-status', '❌ 네트워크 오류: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '🔍 프롬프트 추출';
+  }
+});
+
+function sendTo(tab) {
+  if (!lastPrompt) return;
+  const map = { t2i: 't2i-prompt', i2i: 'i2i-prompt', i2v: 'i2v-prompt' };
+  document.getElementById(map[tab]).value = lastPrompt;
+  document.querySelector(`[data-tab="${tab}"]`).click();
+}
+function copyPrompt() {
+  navigator.clipboard.writeText(lastPrompt).then(() => alert('복사 완료!'));
+}
+
+// ── Library ──────────────────────────────────
+async function loadLibrary() {
+  const el = document.getElementById('lib-list');
+  el.innerHTML = '<p style="color:var(--muted);font-size:13px">불러오는 중...</p>';
+  try {
+    const r = await fetch('/api/library');
+    const d = await r.json();
+    if (!d.ok || !d.results.length) {
+      el.innerHTML = '<p style="color:var(--muted);font-size:13px">저장된 결과가 없습니다.</p>';
+      return;
+    }
+    el.innerHTML = d.results.map(item => {
+      const badgeClass = { t2i: 'badge-t2i', i2i: 'badge-i2i', i2v: 'badge-i2v' }[item.type] || 'badge-t2i';
+      const thumb = item.type === 'i2v'
+        ? `<div class="lib-thumb vid">🎬</div>`
+        : `<img class="lib-thumb" src="${item.url}" loading="lazy" onerror="this.style.background='#333'">`;
+      return `<div class="lib-item">
+        ${thumb}
+        <div class="lib-info">
+          <span class="type-badge ${badgeClass}">${item.type.toUpperCase()}</span><br>
+          <strong>${(item.prompt||'').slice(0,60)}${item.prompt?.length>60?'…':''}</strong><br>
+          ${item.model || ''} · ${item.created_at || ''}<br>
+          <a href="${item.url}" download target="_blank">💾 다운로드</a>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    el.innerHTML = `<p style="color:var(--accent2);font-size:13px">오류: ${e.message}</p>`;
+  }
+}
+document.getElementById('lib-refresh').addEventListener('click', loadLibrary);
+
+// ── Settings ─────────────────────────────────
+async function loadSettings() {
+  const el = document.getElementById('settings-kv');
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    el.innerHTML = `
+      <div class="kv"><span>서버 상태</span><span class="val ok">✅ 실행 중</span></div>
+      <div class="kv"><span>API 키 설정</span><span class="val ${d.api_key_set?'ok':'no'}">${d.api_key_set ? '✅ 설정됨 (' + d.key_type + ')' : '❌ 미설정'}</span></div>
+      <div class="kv"><span>Mock 모드</span><span class="val">${d.mock_mode ? '🟡 활성화 (실제 API 호출 없음)' : '🔴 비활성화 (실제 API 호출)'}</span></div>
+    `;
+  } catch(e) {
+    el.innerHTML = `<div class="kv"><span>서버 상태</span><span class="val no">❌ 오류</span></div>`;
+  }
+}
+loadSettings();
+</script>
+</body>
+</html>

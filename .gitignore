@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+media-library/images/
+media-library/edits/
+media-library/videos/
+media-library/uploads/
+media-library/metadata.json
+.venv/
+venv/
